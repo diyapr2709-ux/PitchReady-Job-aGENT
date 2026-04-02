@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JOBNOVA – Job Source Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #7c6af7;
+    --accent2: #f7566a;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,247,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 48px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 48px;
+    animation: fadeDown 0.6s ease;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+
+  .logo-text span {
+    color: var(--accent);
+  }
+
+  .tagline {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 0.05em;
+  }
+
+  /* Quick picks */
+  .quick-label {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .quick-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .quick-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+
+  .quick-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(124,106,247,0.06);
+  }
+
+  /* Input area */
+  .input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 32px;
+    animation: fadeUp 0.6s ease 0.1s both;
+  }
+
+  .url-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 14px 16px;
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .url-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,247,0.1);
+  }
+
+  .url-input::placeholder { color: var(--muted); }
+
+  .run-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 14px 24px;
+    border-radius: 6px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    white-space: nowrap;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .run-btn:hover { background: #6a59e0; transform: translateY(-1px); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Pipeline stages */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 32px;
+    animation: fadeUp 0.6s ease 0.2s both;
+  }
+
+  .stage {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+    position: relative;
+    transition: all 0.3s;
+  }
+
+  .stage:first-child { border-radius: 6px 0 0 6px; }
+  .stage:last-child { border-radius: 0 6px 6px 0; }
+
+  .stage + .stage { border-left: none; }
+
+  .stage.active {
+    border-color: var(--accent);
+    background: rgba(124,106,247,0.06);
+  }
+
+  .stage.done {
+    border-color: var(--green);
+    background: rgba(74,222,128,0.04);
+  }
+
+  .stage.error {
+    border-color: var(--accent2);
+    background: rgba(247,86,106,0.04);
+  }
+
+  .stage-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  .stage-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .stage-status {
+    font-family: var(--mono);
+    font-size: 10px;
+    margin-top: 4px;
+    color: var(--muted);
+    min-height: 14px;
+  }
+
+  .stage.active .stage-status { color: var(--accent); }
+  .stage.done .stage-status { color: var(--green); }
+  .stage.error .stage-status { color: var(--accent2); }
+
+  /* Result card */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease;
+    margin-bottom: 16px;
+  }
+
+  .result-card.complete { border-color: rgba(74,222,128,0.3); }
+  .result-card.partial { border-color: rgba(251,191,36,0.3); }
+  .result-card.failed { border-color: rgba(247,86,106,0.3); }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .company-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .company-avatar {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .company-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .company-website {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .status-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  .status-badge.complete { background: rgba(74,222,128,0.1); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+  .status-badge.partial { background: rgba(251,191,36,0.1); color: var(--yellow); border: 1px solid rgba(251,191,36,0.2); }
+  .status-badge.failed { background: rgba(247,86,106,0.1); color: var(--accent2); border: 1px solid rgba(247,86,106,0.2); }
+
+  .result-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .result-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .field-value {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    word-break: break-all;
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .field-value:hover { color: #a594ff; text-decoration: underline; }
+  .field-value.empty { color: var(--muted); font-style: italic; }
+
+  .csv-row {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-top: 4px;
+  }
+
+  .csv-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .csv-value {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    word-break: break-all;
+  }
+
+  /* Loading spinner */
+  .spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(124,106,247,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  /* Log */
+  .log-section {
+    margin-top: 16px;
+  }
+
+  .log-toggle {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 8px;
+  }
+
+  .log-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+  .log-box {
+    background: #050508;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    max-height: 200px;
+    overflow-y: auto;
+    display: none;
+  }
+
+  .log-box.visible { display: block; }
+
+  .log-line { margin-bottom: 4px; line-height: 1.5; }
+  .log-line.info { color: #64748b; }
+  .log-line.success { color: var(--green); }
+  .log-line.error { color: var(--accent2); }
+  .log-line.stage { color: var(--accent); }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .pulsing { animation: pulse 1.2s ease infinite; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 13px;
+    animation: fadeUp 0.5s ease;
+  }
+
+  .empty-icon { font-size: 32px; margin-bottom: 12px; opacity: 0.4; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">🎯</div>
+      <div class="logo-text">JOB<span>NOVA</span></div>
+    </div>
+    <div class="tagline">// part 2 — ai job source agent</div>
+  </div>
+
+  <div style="animation: fadeUp 0.6s ease 0.05s both;">
+    <div class="quick-label">// verified sources</div>
+    <div class="quick-picks">
+      <button class="quick-btn" onclick="setUrl('https://boards.greenhouse.io/reddit')">reddit</button>
+      <button class="quick-btn" onclick="setUrl('https://boards.greenhouse.io/airbnb')">airbnb</button>
+      <button class="quick-btn" onclick="setUrl('https://job-boards.greenhouse.io/intercom')">intercom</button>
+      <button class="quick-btn" onclick="setUrl('https://job-boards.greenhouse.io/twilio')">twilio</button>
+      <button class="quick-btn" onclick="setUrl('https://boards.greenhouse.io/figma')">figma</button>
+      <button class="quick-btn" onclick="setUrl('https://boards.greenhouse.io/dropbox')">dropbox</button>
+    </div>
+  </div>
+
+  <div class="input-row">
+    <input
+      class="url-input"
+      id="urlInput"
+      type="text"
+      placeholder="https://boards.greenhouse.io/company"
+      onkeydown="if(event.key==='Enter') runPipeline()"
+    />
+    <button class="run-btn" id="runBtn" onclick="runPipeline()">▶ RUN</button>
+  </div>
+
+  <div class="pipeline" id="pipeline">
+    <div class="stage" id="stage1">
+      <div class="stage-num">STAGE 01</div>
+      <div class="stage-name">Company Info</div>
+      <div class="stage-status" id="s1status">waiting</div>
+    </div>
+    <div class="stage" id="stage2">
+      <div class="stage-num">STAGE 02</div>
+      <div class="stage-name">Career Page</div>
+      <div class="stage-status" id="s2status">waiting</div>
+    </div>
+    <div class="stage" id="stage3">
+      <div class="stage-num">STAGE 03</div>
+      <div class="stage-name">Open Position</div>
+      <div class="stage-status" id="s3status">waiting</div>
+    </div>
+  </div>
+
+  <div id="resultArea">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">⬡</div>
+      select a company above or paste a greenhouse / lever / ashby url
+    </div>
+  </div>
+
+  <div class="log-section" id="logSection" style="display:none">
+    <button class="log-toggle" onclick="toggleLog()">▸ show raw response</button>
+    <div class="log-box" id="logBox"></div>
+  </div>
+
+</div>
+
+<script>
+  const API = 'http://127.0.0.1:8001/api/job-source/single';
+  let logVisible = false;
+
+  function setUrl(url) {
+    document.getElementById('urlInput').value = url;
+    document.getElementById('urlInput').focus();
+  }
+
+  function setStage(n, state, text) {
+    const el = document.getElementById('stage' + n);
+    const st = document.getElementById('s' + n + 'status');
+    el.className = 'stage ' + state;
+    st.innerHTML = state === 'active'
+      ? `<span class="spinner"></span>${text}`
+      : text;
+  }
+
+  function resetStages() {
+    [1,2,3].forEach(n => setStage(n, '', 'waiting'));
+  }
+
+  function toggleLog() {
+    logVisible = !logVisible;
+    const box = document.getElementById('logBox');
+    const btn = document.querySelector('.log-toggle');
+    box.classList.toggle('visible', logVisible);
+    btn.textContent = logVisible ? '▾ hide raw response' : '▸ show raw response';
+  }
+
+  function log(text, type='info') {
+    const box = document.getElementById('logBox');
+    const line = document.createElement('div');
+    line.className = 'log-line ' + type;
+    line.textContent = text;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function runPipeline() {
+    const url = document.getElementById('urlInput').value.trim();
+    if (!url) return;
+
+    const btn = document.getElementById('runBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>running';
+
+    resetStages();
+    document.getElementById('resultArea').innerHTML = '';
+    document.getElementById('logSection').style.display = 'none';
+    document.getElementById('logBox').innerHTML = '';
+
+    setStage(1, 'active', 'crawling...');
+
+    log(`→ POST ${API}`, 'info');
+    log(`→ payload: ${JSON.stringify({linkedin_url: url})}`, 'info');
+
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({linkedin_url: url})
+      });
+
+      const data = await res.json();
+      log(`← status: ${data.status} | stage_reached: ${data.stage_reached}`, 'stage');
+      log(`← ${JSON.stringify(data, null, 2)}`, 'info');
+
+      // Update stage indicators
+      if (data.stage_reached >= 1) setStage(1, 'done', data.company_name || 'found');
+      else setStage(1, 'error', 'failed');
+
+      if (data.stage_reached >= 2) setStage(2, 'done', 'found');
+      else if (data.stage_reached >= 1) setStage(2, 'error', 'failed');
+
+      if (data.stage_reached >= 3) setStage(3, 'done', 'found');
+      else if (data.stage_reached >= 2) setStage(3, 'error', 'failed');
+
+      renderResult(data);
+
+      document.getElementById('logSection').style.display = 'block';
+
+    } catch (err) {
+      log(`✗ ${err.message}`, 'error');
+      setStage(1, 'error', 'connection failed');
+      document.getElementById('resultArea').innerHTML = `
+        <div class="result-card failed">
+          <div class="result-header">
+            <div class="company-info">
+              <div class="company-avatar">!</div>
+              <div>
+                <div class="company-name">Connection Error</div>
+                <div class="company-website">Is the server running on port 8001?</div>
+              </div>
+            </div>
+            <span class="status-badge failed">error</span>
+          </div>
+        </div>`;
+      document.getElementById('logSection').style.display = 'block';
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '▶ RUN';
+  }
+
+  function renderResult(data) {
+    const initial = (data.company_name || '?')[0].toUpperCase();
+    const statusClass = data.status;
+
+    const html = `
+      <div class="result-card ${statusClass}" style="animation: fadeUp 0.4s ease">
+        <div class="result-header">
+          <div class="company-info">
+            <div class="company-avatar">${initial}</div>
+            <div>
+              <div class="company-name">${data.company_name || '—'}</div>
+              <div class="company-website">${data.company_website || ''}</div>
+            </div>
+          </div>
+          <span class="status-badge ${statusClass}">${data.status}</span>
+        </div>
+        <div class="result-body">
+          <div class="result-field">
+            <div class="field-label">career page url</div>
+            ${data.career_page_url
+              ? `<a class="field-value" href="${data.career_page_url}" target="_blank">${data.career_page_url}</a>`
+              : `<span class="field-value empty">not found</span>`}
+          </div>
+          <div class="result-field">
+            <div class="field-label">open position url</div>
+            ${data.open_position_url
+              ? `<a class="field-value" href="${data.open_position_url}" target="_blank">${data.open_position_url}</a>`
+              : `<span class="field-value empty">not found</span>`}
+          </div>
+          <div class="csv-row">
+            <div class="csv-label">
+              <span>csv output</span>
+              <button class="copy-btn" onclick="copyCSV('${data.csv_row.replace(/'/g,"\\'")}')">copy</button>
+            </div>
+            <div class="csv-value">${data.csv_row || '—'}</div>
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById('resultArea').innerHTML = html;
+  }
+
+  function copyCSV(text) {
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'copied!';
+      setTimeout(() => btn.textContent = 'copy', 1500);
+    });
+  }
+</script>
+</body>
+</html>

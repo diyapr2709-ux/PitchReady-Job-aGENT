@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jobnova AI Interview</title>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap');
+
+:root {
+  --bg: #07070f;
+  --card: #0f0f1a;
+  --border: #1e1e30;
+  --accent: #6c5ce7;
+  --accent2: #fd79a8;
+  --accent3: #00cec9;
+  --text: #dfe6e9;
+  --muted: #636e72;
+  --user-bubble: #1a1a2e;
+  --agent-bubble: #12122a;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Animated background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 50% 60% at 10% 50%, rgba(108,92,231,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 90% 20%, rgba(0,206,201,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse 30% 50% at 50% 90%, rgba(253,121,168,0.05) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── HEADER ── */
+.header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  background: rgba(7,7,15,0.8);
+}
+
+.brand {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  background: linear-gradient(135deg, #fff, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.stage-pill {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 4px 14px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: all 0.3s ease;
+}
+
+.stage-pill.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(108,92,231,0.1);
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: background 0.3s ease;
+  box-shadow: 0 0 0 0 transparent;
+}
+.status-dot.live {
+  background: #00b894;
+  animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0,184,148,0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(0,184,148,0); }
+}
+
+/* ── MAIN LAYOUT ── */
+.main {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── CHAT PANEL ── */
+.chat-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 28px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.messages::-webkit-scrollbar { width: 4px; }
+.messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+.msg {
+  display: flex;
+  gap: 12px;
+  animation: msgIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+  max-width: 78%;
+}
+
+.msg.agent { align-self: flex-start; }
+.msg.user  { align-self: flex-end; flex-direction: row-reverse; }
+
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.avatar {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.msg.agent .avatar {
+  background: rgba(108,92,231,0.2);
+  border: 1px solid rgba(108,92,231,0.3);
+}
+
+.msg.user .avatar {
+  background: rgba(253,121,168,0.15);
+  border: 1px solid rgba(253,121,168,0.25);
+}
+
+.bubble {
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.msg.agent .bubble {
+  background: var(--agent-bubble);
+  border: 1px solid var(--border);
+  border-top-left-radius: 4px;
+  color: var(--text);
+}
+
+.msg.user .bubble {
+  background: rgba(108,92,231,0.15);
+  border: 1px solid rgba(108,92,231,0.2);
+  border-top-right-radius: 4px;
+  color: #e0d6ff;
+}
+
+/* Typing indicator */
+.typing {
+  display: flex;
+  gap: 4px;
+  padding: 14px 16px;
+  align-items: center;
+}
+
+.typing span {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: typingDot 1.2s infinite;
+}
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typingDot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-6px); opacity: 1; }
+}
+
+/* ── INPUT AREA ── */
+.input-area {
+  padding: 20px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  background: rgba(7,7,15,0.6);
+  backdrop-filter: blur(12px);
+}
+
+.input-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.text-input {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  resize: none;
+  outline: none;
+  transition: border-color 0.2s ease;
+  max-height: 120px;
+  line-height: 1.5;
+}
+
+.text-input::placeholder { color: var(--muted); }
+.text-input:focus { border-color: var(--accent); }
+
+.send-btn {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  background: var(--accent);
+  border: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: white;
+  font-size: 16px;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.send-btn:hover { background: #7d6ff0; transform: scale(1.05); }
+.send-btn:disabled { background: var(--border); cursor: not-allowed; transform: none; opacity: 0.5; }
+
+/* Mic button */
+.mic-btn {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.mic-btn:hover { border-color: var(--accent3); }
+.mic-btn.recording {
+  background: rgba(253,121,168,0.15);
+  border-color: var(--accent2);
+  animation: mic-pulse 1.5s infinite;
+}
+
+@keyframes mic-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(253,121,168,0.3); }
+  50% { box-shadow: 0 0 0 10px rgba(253,121,168,0); }
+}
+
+/* Audio visualizer */
+.visualizer {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.visualizer.active { opacity: 1; }
+
+.viz-bar {
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent3);
+  height: 4px;
+  transition: height 0.1s ease;
+}
+
+/* Hint text */
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  font-family: 'DM Mono', monospace;
+}
+
+/* ── SIDE PANEL ── */
+.side-panel {
+  width: 280px;
+  border-left: 1px solid var(--border);
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  background: rgba(15,15,26,0.5);
+}
+
+@media (max-width: 768px) {
+  .side-panel { display: none; }
+}
+
+.side-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.info-block {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.info-row:last-child { border-bottom: none; }
+.info-row .key { color: var(--muted); }
+.info-row .val { color: var(--text); font-family: 'DM Mono', monospace; font-size: 11px; }
+
+/* Progress steps */
+.steps { display: flex; flex-direction: column; gap: 8px; }
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  transition: all 0.3s ease;
+}
+
+.step.done { border-color: rgba(0,206,201,0.3); background: rgba(0,206,201,0.05); }
+.step.active { border-color: rgba(108,92,231,0.4); background: rgba(108,92,231,0.08); }
+
+.step-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.step.done .step-dot { background: var(--accent3); }
+.step.active .step-dot { background: var(--accent); animation: pulse-dot 2s infinite; }
+
+/* Report embed */
+.report-section {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report-section.visible { display: flex; }
+
+.report-btn {
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #a29bfe);
+  border: none;
+  color: white;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.05em;
+}
+
+.report-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(108,92,231,0.3); }
+
+/* Connection screen */
+.connect-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+
+.connect-screen.hidden { display: none; }
+
+.connect-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 40px;
+  background: linear-gradient(135deg, #fff 30%, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.connect-sub {
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+  max-width: 340px;
+  line-height: 1.6;
+}
+
+.connect-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 340px;
+}
+
+.connect-input {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease;
+  width: 100%;
+}
+
+.connect-input:focus { border-color: var(--accent); }
+.connect-input::placeholder { color: var(--muted); }
+
+.connect-btn {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--accent);
+  border: none;
+  color: white;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.05em;
+}
+
+.connect-btn:hover { background: #7d6ff0; transform: translateY(-2px); }
+
+.spin {
+  width: 40px; height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- Connect screen -->
+<div class="connect-screen" id="connectScreen">
+  <div class="connect-logo">Jobnova AI</div>
+  <div class="connect-sub">AI-powered mock interview with live voice + text. Get scored and coached after every session.</div>
+  <div class="connect-form">
+    <button class="connect-btn" onclick="connectToInterview()">Start Interview →</button>
+  </div>
+  <div class="spin" id="spinner"></div>
+</div>
+
+<!-- Main UI -->
+<div class="header">
+  <div class="brand">Jobnova AI</div>
+  <div style="display:flex;gap:8px;">
+    <div class="stage-pill" id="stagePill">Waiting...</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <div class="status-dot" id="statusDot"></div>
+    <span style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace" id="statusText">Disconnected</span>
+  </div>
+</div>
+
+<div class="main">
+  <!-- Chat -->
+  <div class="chat-panel">
+    <div class="messages" id="messages"></div>
+    <div class="input-area">
+      <div class="visualizer" id="visualizer">
+        <div class="viz-bar" id="vb1"></div>
+        <div class="viz-bar" id="vb2"></div>
+        <div class="viz-bar" id="vb3"></div>
+        <div class="viz-bar" id="vb4"></div>
+        <div class="viz-bar" id="vb5"></div>
+        <div class="viz-bar" id="vb6"></div>
+        <div class="viz-bar" id="vb7"></div>
+      </div>
+      <div class="input-row">
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" title="Hold to speak">🎤</button>
+        <textarea class="text-input" id="textInput" placeholder="Type your answer..." rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendText()">↑</button>
+      </div>
+      <div class="hint" id="hintText">Click 🎤 to speak or type your answer below</div>
+    </div>
+  </div>
+
+  <!-- Side panel -->
+  <div class="side-panel">
+    <div>
+      <div class="side-title">Session Info</div>
+      <div class="info-block">
+        <div class="info-row"><span class="key">Room</span><span class="val" id="infoRoom">—</span></div>
+        <div class="info-row"><span class="key">Candidate</span><span class="val" id="infoName">—</span></div>
+        <div class="info-row"><span class="key">Mode</span><span class="val" id="infoMode">Text</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="side-title">Progress</div>
+      <div class="steps">
+        <div class="step active" id="step1">
+          <div class="step-dot"></div>
+          <span>Self Introduction</span>
+        </div>
+        <div class="step" id="step2">
+          <div class="step-dot"></div>
+          <span>Past Experience</span>
+        </div>
+        <div class="step" id="step3">
+          <div class="step-dot"></div>
+          <span>Wrap-up & Report</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="report-section" id="reportSection">
+      <div class="side-title">Interview Complete</div>
+      <button class="report-btn" onclick="openReport()">📊 View Full Report</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────────
+const RUN_ID    = Date.now();
+const ROOM_NAME = `jobnova-${RUN_ID}`;
+const IDENTITY  = `candidate-${RUN_ID}`;
+
+let room = null;
+let micStream = null;
+let isRecording = false;
+let audioCtx = null;
+let analyser = null;
+let vizInterval = null;
+let reportPath = null;
+let currentStage = 'intro';
+
+// ── CONNECT ─────────────────────────────────────────────────────────────────
+async function connectToInterview() {
+  document.getElementById('spinner').style.display = 'block';
+
+  try {
+    // Fetch token from local Python server
+    const resp  = await fetch(`/token?room=${ROOM_NAME}&identity=${IDENTITY}`);
+    const data  = await resp.json();
+    const token = data.token;
+    const url   = data.url;
+
+    room = new LivekitClient.Room({
+      adaptiveStream: true,
+      dynacast: true,
+    });
+
+    // Receive text from agent — buffer chunks into single bubbles
+    room.registerTextStreamHandler('lk.chat', async (reader, participantInfo) => {
+      // Only handle agent messages (not our own)
+      if (participantInfo && participantInfo.identity && 
+          participantInfo.identity.startsWith('candidate')) return;
+      
+      const txt = await reader.readAll();
+      if (!txt || !txt.trim()) return;
+      handleAgentText(txt.trim());
+    });
+
+    // Also handle transcription stream
+    room.registerTextStreamHandler('lk.transcription', async (reader, participantInfo) => {
+      const txt = await reader.readAll();
+      if (!txt || !txt.trim()) return;
+      // Skip candidate's own transcription
+      if (participantInfo && participantInfo.identity && 
+          participantInfo.identity.startsWith('candidate')) return;
+      handleAgentText(txt.trim());
+    });
+
+    function handleAgentText(txt) {
+      if (txt === 'INTERVIEW_COMPLETE') {
+        setStepDone('step3');
+        document.getElementById('reportSection').classList.add('visible');
+        addMessage('agent', '🎉 Interview complete! Click "View Full Report" →');
+        setStatus('Complete', false);
+        return;
+      }
+      // Detect stage transitions
+      if (txt.toLowerCase().includes('past experience') || txt.toLowerCase().includes('move to past')) {
+        setStepDone('step1'); setStepActive('step2');
+        currentStage = 'experience'; updateStagePill('Past Experience');
+      }
+      if (txt.toLowerCase().includes('wrap-up') || txt.toLowerCase().includes('completes')) {
+        setStepDone('step2'); setStepActive('step3');
+        currentStage = 'done'; updateStagePill('Wrap-up');
+      }
+      if (currentStage === 'intro' && txt.toLowerCase().includes("i'm your ai")) {
+        updateStagePill('Self Introduction');
+      }
+      addMessage('agent', txt);
+    }
+
+    room.on(LivekitClient.RoomEvent.DataReceived, (data) => {
+      try {
+        const msg = JSON.parse(new TextDecoder().decode(data));
+        if (msg.type === 'agent_message') handleAgentText(msg.text);
+      } catch(e) {}
+    });
+
+    room.on(LivekitClient.RoomEvent.Connected, () => {
+      setStatus('Connected', true);
+      document.getElementById('connectScreen').classList.add('hidden');
+      document.getElementById('infoRoom').textContent = ROOM_NAME.slice(-8) + '...';
+      document.getElementById('infoName').textContent = IDENTITY.slice(10, 20);
+      setStepActive('step1');
+    });
+
+    room.on(LivekitClient.RoomEvent.Disconnected, () => {
+      setStatus('Disconnected', false);
+    });
+
+    // Handle audio from agent (TTS)
+    room.on(LivekitClient.RoomEvent.TrackSubscribed, (track, pub, participant) => {
+      if (track.kind === 'audio') {
+        const el = track.attach();
+        el.style.display = 'none';
+        document.body.appendChild(el);
+        document.getElementById('infoMode').textContent = 'Voice + Text';
+      }
+    });
+
+    await room.connect(url, token);
+
+  } catch (e) {
+    console.error(e);
+    alert('Connection failed: ' + e.message);
+    document.getElementById('spinner').style.display = 'none';
+  }
+}
+
+// ── SEND TEXT ───────────────────────────────────────────────────────────────
+async function sendText() {
+  const input = document.getElementById('textInput');
+  const msg   = input.value.trim();
+  if (!msg || !room) return;
+  input.value = '';
+  autoResize(input);
+  addMessage('user', msg);
+  await room.localParticipant.sendText(msg, {topic: 'lk.chat'});
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendText();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ── MICROPHONE ──────────────────────────────────────────────────────────────
+async function toggleMic() {
+  if (!room) return;
+
+  if (isRecording) {
+    stopMic();
+  } else {
+    await startMic();
+  }
+}
+
+async function startMic() {
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    await room.localParticipant.setMicrophoneEnabled(true);
+
+    isRecording = true;
+    document.getElementById('micBtn').classList.add('recording');
+    document.getElementById('micBtn').textContent = '🔴';
+    document.getElementById('hintText').textContent = 'Listening... click mic to stop';
+    document.getElementById('infoMode').textContent = 'Voice';
+
+    startVisualizer(micStream);
+  } catch(e) {
+    console.error('Mic error:', e);
+    document.getElementById('hintText').textContent = '⚠️ Microphone access denied — use text mode';
+  }
+}
+
+async function stopMic() {
+  if (micStream) {
+    micStream.getTracks().forEach(t => t.stop());
+    micStream = null;
+  }
+  await room.localParticipant.setMicrophoneEnabled(false);
+  isRecording = false;
+  document.getElementById('micBtn').classList.remove('recording');
+  document.getElementById('micBtn').textContent = '🎤';
+  document.getElementById('hintText').textContent = 'Click 🎤 to speak or type your answer below';
+  stopVisualizer();
+}
+
+// ── VISUALIZER ──────────────────────────────────────────────────────────────
+function startVisualizer(stream) {
+  audioCtx  = new AudioContext();
+  analyser  = audioCtx.createAnalyser();
+  analyser.fftSize = 64;
+  const src = audioCtx.createMediaStreamSource(stream);
+  src.connect(analyser);
+
+  const viz  = document.getElementById('visualizer');
+  const bars = viz.querySelectorAll('.viz-bar');
+  viz.classList.add('active');
+
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  vizInterval = setInterval(() => {
+    analyser.getByteFrequencyData(data);
+    bars.forEach((bar, i) => {
+      const val = data[i * 2] || 0;
+      bar.style.height = Math.max(4, val / 4) + 'px';
+    });
+  }, 50);
+}
+
+function stopVisualizer() {
+  clearInterval(vizInterval);
+  document.getElementById('visualizer').classList.remove('active');
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+}
+
+// ── UI HELPERS ───────────────────────────────────────────────────────────────
+function addMessage(role, text) {
+  const msgs = document.getElementById('messages');
+
+  // Remove typing indicator if present
+  const typing = document.getElementById('typingIndicator');
+  if (typing) typing.remove();
+
+  const wrap = document.createElement('div');
+  wrap.className = `msg ${role}`;
+  wrap.innerHTML = `
+    <div class="avatar">${role === 'agent' ? '🤖' : '🧑'}</div>
+    <div class="bubble">${escHtml(text)}</div>`;
+  msgs.appendChild(wrap);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  // Show typing indicator after agent message
+  if (role === 'agent') {
+    setTimeout(() => {
+      const t = document.createElement('div');
+      t.id = 'typingIndicator';
+      t.className = 'msg agent';
+      t.innerHTML = `<div class="avatar">🤖</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+      msgs.appendChild(t);
+      msgs.scrollTop = msgs.scrollHeight;
+      // Auto-remove after 8s if no new message
+      setTimeout(() => { if (document.getElementById('typingIndicator')) t.remove(); }, 8000);
+    }, 200);
+  }
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+function setStatus(txt, live) {
+  document.getElementById('statusText').textContent = txt;
+  const dot = document.getElementById('statusDot');
+  live ? dot.classList.add('live') : dot.classList.remove('live');
+}
+
+function updateStagePill(txt) {
+  const pill = document.getElementById('stagePill');
+  pill.textContent = txt;
+  pill.classList.add('active');
+}
+
+function setStepDone(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('active');
+  el.classList.add('done');
+}
+
+function setStepActive(id) {
+  const el = document.getElementById(id);
+  el.classList.add('active');
+}
+
+function openReport() {
+  window.open('http://localhost:8080/report', '_blank');
+}
+</script>
+</body>
+</html>
