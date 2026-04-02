@@ -1,21 +1,6 @@
-# Python virtual environment
 venv/
-.venv/
-
-# Secrets
-.env
-*.env
-
-# Python cache
+.env.local
 __pycache__/
 *.pyc
-*.pyo
-
-# Logs
-*.log
-
-# Mac system file
+part1_interview/reports/
 .DS_Store
-
-# IDE
-.vscode/
